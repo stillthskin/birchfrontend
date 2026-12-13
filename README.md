@@ -97,7 +97,6 @@ Edit `nginx.conf` to proxy `/api` to your backend if you want one origin.
 - `deploy.yml`: on every push to `main`, builds the image, pushes it to GitHub Container Registry (ghcr.io),
   then SSHes into your server, pulls it and restarts the container. If the new container is not healthy
   it rolls back to the previous image and fails the run.
-- `dependabot.yml`: weekly update pull requests.
 
 ### One-time setup
 **Server:** install Docker, create a user for deployments in the `docker` group, open the app port.
