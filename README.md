@@ -111,10 +111,10 @@ to `~/.ssh/authorized_keys` of the deploy user on the server.
 | Secret | `SSH_HOST` | server IP or hostname |
 | Secret | `SSH_USER` | the deploy user |
 | Secret | `SSH_KEY` | contents of the private file `deploy_key` |
-| Secret | `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -p 22 your.server.ip` (checked from a network you trust) |
+| Secret | `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -p 1017 your.server.ip` (checked from a network you trust) |
 | Variable | `VITE_USE_MOCK` | `false` once your backend is live (default `true`, demo data) |
 | Variable | `VITE_API_URL` | `/api` (same site, proxied by nginx to localhost:8081) |
-| Variable | `APP_PORT`, `SSH_PORT` | optional, default `8080` and `22` |
+| Variable | `APP_PORT`, `SSH_PORT` | optional, default `8080` and `1017` |
 
 Notes:
 - Run `npm install` once locally and commit `package-lock.json`; the Dockerfile then uses `npm ci` automatically.
