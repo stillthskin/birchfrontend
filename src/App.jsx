@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { api, USE_MOCK, getToken, setOnAuthLost } from "./api/index.js";
+import { useAuthStore } from "./store/authStore.js";
 import  PublicPage from "./components/PublicPage";
 import AuthScreen from "./components/AuthScreen";
 import Shell from "./components/Shell.jsx";
@@ -20,19 +20,19 @@ const ICON = {
 
 /* ---------- Auth gate ---------- */
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [booting, setBooting] = useState(!!getToken());
+  const user = useAuthStore((s) => s.user);
+  const booting = useAuthStore((s) => s.booting);
+  const restore = useAuthStore((s) => s.restore);
   const [screen, setScreen] = useState("public"); // public | login | register
-  useEffect(() => {
-    setOnAuthLost(() => setUser(null));
-    if (getToken()) api.me().then(setUser).catch(() => api.logout()).finally(() => setBooting(false));
-  }, []);
+  useEffect(() => { restore(); }, [restore]);
+  // Signing out (button or expired session) goes back to the public page.
+  useEffect(() => { if (!user) setScreen((s) => (s === "register" ? s : "public")); }, [user]);
   if (booting) return <div className="boot muted">Loading…</div>;
   if (!user)
     return screen === "public"
       ? <PublicPage onSignIn={() => setScreen("login")} onJoin={() => setScreen("register")} />
-      : <AuthScreen key={screen} initialMode={screen} onLogin={setUser} onBack={() => setScreen("public")} />;
-  return <Shell user={user} onLogout={() => { api.logout(); setUser(null); setScreen("public"); }} />;
+      : <AuthScreen key={screen} initialMode={screen} onBack={() => setScreen("public")} />;
+  return <Shell />;
 }
 
 

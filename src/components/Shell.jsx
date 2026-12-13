@@ -10,7 +10,8 @@ import PostsAdmin from "./PostAdmin.jsx";
 import Queue from "./Queues.jsx";
 import AllLoans from "./AllLoans.jsx";
 import Users from "./Users.jsx";
-import { api, USE_MOCK, getToken, setOnAuthLost } from "../api/index.js";
+import { api, USE_MOCK } from "../api/index.js";
+import { useAuthStore } from "../store/authStore.js";
 
 import { fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "../lib.js";
 
@@ -31,7 +32,9 @@ const ICON = {
   edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
 };
 
-function Shell({ user, onLogout }) {
+function Shell() {
+  const user = useAuthStore((s) => s.user);
+  const onLogout = useAuthStore((s) => s.logout);
   const [tab, setTab] = useState("home");
   const [d, setD] = useState(null);
   const [toast, setT] = useState(null);
@@ -39,8 +42,10 @@ function Shell({ user, onLogout }) {
   const say = (t) => { setT(t); setTimeout(() => setT(null), 2800); };
 
   const refresh = useCallback(async () => {
+    // An endpoint the backend does not have yet must not blank the whole app: fall back to an empty list.
+    const safe = (p) => Promise.resolve(p).catch(() => []);
     const [members, contribs, loans, users, posts] = await Promise.all([
-      api.members(), api.contributions(), api.loans(), can.members(user.role) ? api.users() : [], api.posts(),
+      safe(api.members()), safe(api.contributions()), safe(api.loans()), can.members(user.role) ? safe(api.users()) : [], safe(api.posts()),
     ]);
     setD({ members, contribs, loans, users, posts });
   }, [user.id]);

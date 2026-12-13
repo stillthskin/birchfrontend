@@ -117,3 +117,4 @@ textarea{font:inherit;color:var(--ink);background:var(--surface);border:1.5px so
 .date small{display:block;font:600 11px Figtree,sans-serif}
 @media (max-width:900px){.comm{grid-template-columns:1fr}}
 @media (max-width:760px){.cap h2{font-size:20px}.car{aspect-ratio:4/3}}
+.pw{position:relative}.pw input{padding-right:64px}.pw .link{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;text-decoration:none}

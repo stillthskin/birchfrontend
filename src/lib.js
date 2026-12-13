@@ -11,6 +11,9 @@ export const can = {
   posts: (r) => r === "admin" || r === "super_admin", // publish news and posts
   manage: (r) => r === "super_admin", // change roles, suspend, see member finances
 };
+// Roles the backend accepts when adding a user, and which of them each UI role may give.
+export const API_ROLE = { USER: "Member", APPROVER_1: "Approver 1", APPROVER_2: "Approver 2", ADMIN: "Administrator", SUPER_ADMIN: "Super admin" };
+export const assignableRoles = (r) => r === "super_admin" ? Object.keys(API_ROLE) : r === "admin" ? ["USER", "APPROVER_1", "APPROVER_2"] : [];
 export const initials = (n) => n.split(" ").map((x) => x[0]).join("").slice(0, 2);
 export const repayment = (l) => (l.amount * (1 + INTEREST_PER_MONTH * l.months)) / l.months;
 export const sumBy = (list, fn = () => true) => list.filter(fn).reduce((a, c) => a + c.amount, 0);

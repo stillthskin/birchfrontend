@@ -1,12 +1,13 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { api, USE_MOCK, getToken, setOnAuthLost } from "../api/index.js";
+import { api, USE_MOCK } from "../api/index.js";
 import Community  from "./Community.jsx";
+import { samplePosts } from "../api/mock.js";
 
 
 function PublicPage({ onSignIn, onJoin }) {
   const [posts, setPosts] = useState(null);
   const [err, setErr] = useState("");
-  useEffect(() => { api.posts().then(setPosts).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { api.posts().then((p) => setPosts(p?.length ? p : samplePosts())).catch((e) => setErr(e.message)); }, []);
   return (
     <>
       <header className="pubbar">

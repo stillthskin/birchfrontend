@@ -1,8 +1,8 @@
 import { useState,useEffect } from "react";
-import { api, USE_MOCK, getToken, setOnAuthLost } from "../api/index.js";
+import { api, USE_MOCK } from "../api/index.js";
 import { fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "../lib.js";
 
-/* ---------- Public SACCO dashboard (no sign-in) ---------- */
+/* ---------- SACCO dashboard (signed-in members) ---------- */
 const monthLabel = (k) => new Date(k + "-01").toLocaleString("en-KE", { month: "short" });
 function SaccoDashboard() {
   const [s, setS] = useState(null);

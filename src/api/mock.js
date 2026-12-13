@@ -27,6 +27,19 @@ const toDataUrl = (file) => new Promise((res, rej) => {
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const ACTIVE = ["pending", "review", "approved"];
 
+// Sample news and events: seeds the mock DB and fills the public page when no posts exist.
+export function samplePosts() {
+  return [
+    { id: "p1", title: "Annual General Meeting: save the date", body: "Members are invited to the AGM at the Birch hall. We will share the year in review, elect officials and take your questions. Bring your member number.", category: "Event", eventDate: day(14), featured: true, createdAt: day(-2), author: "Samuel Mutua",
+      imageUrl: art("#1d6b49", "#c8962a", '<circle cx="300" cy="300" r="90" fill="#fff" opacity=".18"/><circle cx="520" cy="260" r="120" fill="#fff" opacity=".14"/><circle cx="780" cy="320" r="100" fill="#fff" opacity=".18"/><circle cx="950" cy="230" r="70" fill="#fff" opacity=".2"/>') },
+    { id: "p2", title: "Contribute from your phone", body: "You can now pay your monthly and voluntary contributions with M-Pesa from the member portal. Sign in, choose Contribute, and approve the prompt on your phone.", category: "News", eventDate: "", featured: true, createdAt: day(-5), author: "Samuel Mutua",
+      imageUrl: art("#0f3d2a", "#1d6b49", '<rect x="480" y="70" width="240" height="400" rx="34" fill="#fff" opacity=".16"/><rect x="505" y="110" width="190" height="14" rx="7" fill="#fff" opacity=".5"/><rect x="505" y="150" width="190" height="60" rx="10" fill="#c8962a" opacity=".85"/><rect x="505" y="230" width="190" height="14" rx="7" fill="#fff" opacity=".4"/><rect x="505" y="260" width="130" height="14" rx="7" fill="#fff" opacity=".4"/>') },
+    { id: "p3", title: "Financial literacy workshop for members", body: "A free half-day session on budgeting, saving and borrowing wisely. Open to members and their families. Light refreshments provided.", category: "Event", eventDate: day(30), featured: true, createdAt: day(-9), author: "Samuel Mutua",
+      imageUrl: art("#c8962a", "#8a5a12", '<rect x="330" y="260" width="90" height="170" fill="#fff" opacity=".22"/><rect x="450" y="200" width="90" height="230" fill="#fff" opacity=".28"/><rect x="570" y="140" width="90" height="290" fill="#fff" opacity=".22"/><rect x="690" y="90" width="90" height="340" fill="#fff" opacity=".3"/>') },
+    { id: "p4", title: "Thank you for a strong year", body: "Our membership keeps growing thanks to your steady contributions. Keep the savings habit going, and invite a friend to join.", category: "Notice", eventDate: "", featured: false, createdAt: day(-20), author: "Joseph Karanja", imageUrl: "" },
+  ];
+}
+
 function seed() {
   const P = lastPeriods(6).map((p) => p.key);
   const mk = (id, name, email, phone, salary, role = "member", status = "active") => ({ id, name, email, phone, salary, role, status, password: "password" });
@@ -49,15 +62,7 @@ function seed() {
     VOL[u.id].forEach(([i, a]) => contributions.push({ id: "c" + n++, userId: u.id, period: P[i], date: P[i] + "-18", type: "voluntary", amount: a, method: "M-Pesa", ref: "QK" + (7100 + n * 37) + "XZ" }));
   });
   const loans = [{ id: "l1", applicantId: "u1", amount: 60000, months: 12, purpose: "School fees", status: "approved", createdAt: P[2] + "-12", guarantors: [{ userId: "u2", status: "accepted" }, { userId: "u3", status: "accepted" }] }];
-  const posts = [
-    { id: "p1", title: "Annual General Meeting: save the date", body: "Members are invited to the AGM at the Birch hall. We will share the year in review, elect officials and take your questions. Bring your member number.", category: "Event", eventDate: day(14), featured: true, createdAt: day(-2), author: "Samuel Mutua",
-      imageUrl: art("#1d6b49", "#c8962a", '<circle cx="300" cy="300" r="90" fill="#fff" opacity=".18"/><circle cx="520" cy="260" r="120" fill="#fff" opacity=".14"/><circle cx="780" cy="320" r="100" fill="#fff" opacity=".18"/><circle cx="950" cy="230" r="70" fill="#fff" opacity=".2"/>') },
-    { id: "p2", title: "Contribute from your phone", body: "You can now pay your monthly and voluntary contributions with M-Pesa from the member portal. Sign in, choose Contribute, and approve the prompt on your phone.", category: "News", eventDate: "", featured: true, createdAt: day(-5), author: "Samuel Mutua",
-      imageUrl: art("#0f3d2a", "#1d6b49", '<rect x="480" y="70" width="240" height="400" rx="34" fill="#fff" opacity=".16"/><rect x="505" y="110" width="190" height="14" rx="7" fill="#fff" opacity=".5"/><rect x="505" y="150" width="190" height="60" rx="10" fill="#c8962a" opacity=".85"/><rect x="505" y="230" width="190" height="14" rx="7" fill="#fff" opacity=".4"/><rect x="505" y="260" width="130" height="14" rx="7" fill="#fff" opacity=".4"/>') },
-    { id: "p3", title: "Financial literacy workshop for members", body: "A free half-day session on budgeting, saving and borrowing wisely. Open to members and their families. Light refreshments provided.", category: "Event", eventDate: day(30), featured: true, createdAt: day(-9), author: "Samuel Mutua",
-      imageUrl: art("#c8962a", "#8a5a12", '<rect x="330" y="260" width="90" height="170" fill="#fff" opacity=".22"/><rect x="450" y="200" width="90" height="230" fill="#fff" opacity=".28"/><rect x="570" y="140" width="90" height="290" fill="#fff" opacity=".22"/><rect x="690" y="90" width="90" height="340" fill="#fff" opacity=".3"/>') },
-    { id: "p4", title: "Thank you for a strong year", body: "Our membership keeps growing thanks to your steady contributions. Keep the savings habit going, and invite a friend to join.", category: "Notice", eventDate: "", featured: false, createdAt: day(-20), author: "Joseph Karanja", imageUrl: "" },
-  ];
+  const posts = samplePosts();
   return { users, contributions, loans, posts };
 }
 
@@ -193,6 +198,17 @@ export function createMock(getToken) {
       if (!can.members(u.role)) fail("You do not have permission to see members.", 403);
       // Only the super admin sees member finances.
       return db.users.map((x) => ({ ...pub(x), ...(can.manage(u.role) ? { savings: savings(x.id) } : {}) }));
+    },
+    async addUser({ firstname, lastname, email, phoneNumber, role }) {
+      await delay();
+      const u = me();
+      if (!can.members(u.role)) fail("You do not have permission to add users.", 403);
+      email = (email || "").trim().toLowerCase();
+      if (db.users.some((x) => x.email === email)) fail("An account with this email already exists.", 409);
+      const r = { SUPER_ADMIN: "super_admin", ADMIN: "admin", APPROVER_1: "officer", APPROVER_2: "officer" }[role] || "member";
+      const nu = { id: "u" + Date.now(), name: (firstname + " " + lastname).trim(), email, phone: phoneNumber, salary: 0, role: r, status: "active", password: "password" };
+      db.users.push(nu); commit();
+      return pub(nu);
     },
     async updateUser(id, patch) {
       const u = me();

@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { api, USE_MOCK, getToken, setOnAuthLost } from "../api/index.js";
+import { api, USE_MOCK } from "../api/index.js";
+import { useAuthStore } from "../store/authStore.js";
 
 
-function AuthScreen({ onLogin, initialMode, onBack }) {
+function AuthScreen({ initialMode, onBack }) {
+  const login = useAuthStore((s) => s.login);
   const [mode, setMode] = useState(initialMode || "login");
   const [f, setF] = useState({ name: "", email: "", phone: "", salary: "", password: "", confirm: "" });
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const switchTo = (m) => { setMode(m); setErr(""); };
 
@@ -17,7 +20,7 @@ function AuthScreen({ onLogin, initialMode, onBack }) {
     if (mode === "register" && f.password !== f.confirm) return setErr("The two passwords do not match.");
     setBusy(true);
     try {
-      if (mode === "login") { const r = await api.login({ email: f.email, password: f.password }); onLogin(r.user); }
+      if (mode === "login") await login({ email: f.email, password: f.password });
       else { const r = await api.register({ name: f.name, email: f.email, phone: f.phone, salary: +f.salary, password: f.password }); setOk(r.message); setMode("login"); setF({ ...f, password: "", confirm: "" }); }
     } catch (x) { setErr(x.message); }
     setBusy(false);
@@ -39,8 +42,8 @@ function AuthScreen({ onLogin, initialMode, onBack }) {
               <label>Monthly pay (KES)<input type="number" min="0" value={f.salary} onChange={set("salary")} required /></label>
             </>
           )}
-          <label>Password<input type="password" value={f.password} onChange={set("password")} minLength={mode === "register" ? 8 : undefined} autoComplete={mode === "login" ? "current-password" : "new-password"} required /></label>
-          {mode === "register" && <label>Confirm password<input type="password" value={f.confirm} onChange={set("confirm")} autoComplete="new-password" required /></label>}
+          <label>Password<div className="pw"><input type={show ? "text" : "password"} value={f.password} onChange={set("password")} minLength={mode === "register" ? 8 : undefined} autoComplete={mode === "login" ? "current-password" : "new-password"} required /><button type="button" className="link" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}>{show ? "Hide" : "Show"}</button></div></label>
+          {mode === "register" && <label>Confirm password<input type={show ? "text" : "password"} value={f.confirm} onChange={set("confirm")} autoComplete="new-password" required /></label>}
           {err && <div className="err" role="alert">{err}</div>}
           {ok && <div className="okmsg" role="status">{ok}</div>}
           <button className="btn" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>

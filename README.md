@@ -35,8 +35,8 @@ Conflict rule: a loan approver (officer or super admin) cannot approve a loan th
 guarantee. The UI disables the buttons, and your server must reject it too.
 
 Visibility: the public page (news, events, image carousel) shows no finances and needs no sign-in.
-The finance dashboard (`/stats`) needs a signed-in user. Change `GET /stats` on your server if you want
-it limited to staff only.
+Everything under `/public/**` must be open on your server (no token required). The finance dashboard
+(`/stats`) needs a signed-in user.
 
 Registration creates a `member` with status `pending`. Only `active` users can sign in.
 
