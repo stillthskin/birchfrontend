@@ -90,7 +90,7 @@ function userFromToken(token) {
   try {
     const p = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     if (p.exp && p.exp * 1000 < Date.now()) return null;
-    return { id: p.userId, name: p.fullName || p.sub, email: p.sub, role: toRole(p.roles), apiRole: [].concat(p.roles || [])[0], status: "active", firstTimeLogin: !!p.isFirstTimeLogin };
+    return { id: p.userId, memberNo: p.memberNo || null, name: p.fullName || p.sub, email: p.sub, role: toRole(p.roles), apiRole: [].concat(p.roles || [])[0], status: "active", firstTimeLogin: !!p.isFirstTimeLogin };
   } catch { return null; }
 }
 

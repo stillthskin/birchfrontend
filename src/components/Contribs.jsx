@@ -60,7 +60,7 @@ function Contribs({ user, d, say }) {
   const sum = (t) => sumBy(mine, (c) => c.type === t);
   return (
     <>
-      <div className="hd"><div><h1>My contributions</h1><div className="muted">Every payment you have made, with the breakdown. Your member number is <b>{memberNo(user.id)}</b>.</div></div></div>
+      <div className="hd"><div><h1>My contributions</h1><div className="muted">Every payment you have made, with the breakdown. {user.memberNo ? <>Your member number is <b>{memberNo(user.memberNo)}</b>.</> : null}</div></div></div>
       <Statement user={user} say={say} />
       <div className="card">
         <h3>Breakdown by month</h3>

@@ -15,7 +15,8 @@ export const can = {
 export const API_ROLE = { USER: "Member", APPROVER_1: "Approver 1", APPROVER_2: "Approver 2", ADMIN: "Administrator", SUPER_ADMIN: "Super admin" };
 export const assignableRoles = (r) => r === "super_admin" ? Object.keys(API_ROLE) : r === "admin" ? ["USER", "APPROVER_1", "APPROVER_2"] : [];
 // Member number, also the paybill reference: id 12 -> BIR00012. Keep in step with MemberNumber.java on the backend.
-export const memberNo = (id) => /^\d+$/.test(String(id)) ? "BIR" + String(id).padStart(5, "0") : String(id).toUpperCase();
+// Member numbers are stored on the server (users.member_no, e.g. "BIR00012"); pass the user's memberNo.
+export const memberNo = (no) => (no == null || no === "" ? "" : /^\d+$/.test(String(no)) ? "BIR" + String(no).padStart(5, "0") : String(no).toUpperCase());
 export const initials = (n) => n.split(" ").map((x) => x[0]).join("").slice(0, 2);
 export const repayment = (l) => (l.amount * (1 + INTEREST_PER_MONTH * l.months)) / l.months;
 export const sumBy = (list, fn = () => true) => list.filter(fn).reduce((a, c) => a + c.amount, 0);

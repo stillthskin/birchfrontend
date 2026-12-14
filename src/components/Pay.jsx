@@ -20,9 +20,9 @@ function PaybillSteps({ user, d }) {
           <ol style={{ lineHeight: 1.9, paddingLeft: 20, margin: 0 }}>
             <li>On your phone open <b>M-Pesa</b>, then <b>Lipa na M-Pesa</b>, then <b>Pay Bill</b>.</li>
             <li>Business number: <b>{PAYBILL}</b></li>
-            <li>Account number: <b>{ACCOUNT.replace("{member}", memberNo(user.id))}</b></li>
+            <li>Account number: <b>{ACCOUNT.replace("{member}", memberNo(user.memberNo))}</b></li>
             <li>Amount: {suggested ? <>your monthly contribution is <b>{fmt(suggested)}</b>, or any extra amount</> : "your monthly contribution, or any extra amount"}.</li>
-            {!ACCOUNT.includes("{member}") && <li>If the bank lets you add a reference, use your member number <b>{memberNo(user.id)}</b>.</li>}
+            {!ACCOUNT.includes("{member}") && <li>If the bank lets you add a reference, use your member number <b>{memberNo(user.memberNo)}</b>.</li>}
             <li>Pay from your registered number{user.phone ? <> (<b>{user.phone}</b>)</> : null} so we can match the payment to you.</li>
           </ol>
         ) : <div className="muted">Ask an administrator for the paybill and account number.</div>}

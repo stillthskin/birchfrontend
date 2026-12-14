@@ -73,7 +73,7 @@ function ImportStatement({ user, d, say }) {
           <label style={{ flex: "1 1 260px" }}>Statement file (.csv, .xlsx, .xls)<input key={k} type="file" accept=".csv,.xlsx,.xls,.txt" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
           <button className="btn" disabled={busy || !file}>{busy && !prev ? "Reading…" : "Read statement"}</button>
         </form>
-        <div className="muted" style={{ marginTop: 8 }}>Ask members to put their member number (for example {memberNo(user.id)}) in the paybill account field, so payments match automatically.</div>
+        <div className="muted" style={{ marginTop: 8 }}>Ask members to put their member number (for example BIR00012) in the paybill account field, so payments match automatically.</div>
       </div>
 
       {result && (
@@ -126,7 +126,7 @@ function ImportStatement({ user, d, say }) {
                     <select aria-label={"Member for line " + r.line} value={r.userId || ""} disabled={dup} onChange={(e) => pickMember(r, e.target.value)} style={{ width: "auto", maxWidth: 220 }}>
                       <option value="">Choose…</option>
                       {r.candidates.length > 0 && <optgroup label="Possible matches">{r.candidates.map((c) => <option key={"c" + c.id} value={c.id}>{c.name} · {c.memberNo}</option>)}</optgroup>}
-                      <optgroup label="All members">{members.map((m) => <option key={m.id} value={m.id}>{m.name} · {memberNo(m.id)}</option>)}</optgroup>
+                      <optgroup label="All members">{members.map((m) => <option key={m.id} value={m.id}>{m.name}{m.memberNo ? " · " + memberNo(m.memberNo) : ""}</option>)}</optgroup>
                     </select>
                     {r.matchedBy && r.userId && <div className="muted">matched by {r.matchedBy}</div>}
                     {own && <div className="muted">Your own payment: another admin must import it.</div>}
