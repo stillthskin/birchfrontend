@@ -1,9 +1,9 @@
 import { fmt, fd, repayment } from "../lib.js";
 
-const STATUS = { pending: ["Waiting for guarantors", "b-wait"], review: ["With loans officer", "b-wait"], approved: ["Approved and paid out", "b-ok"], rejected: ["Rejected by officer", "b-bad"], declined: ["Guarantor declined", "b-bad"] };
+const STATUS = { pending: ["Waiting for guarantors", "b-wait"], review: ["Waiting for admin approval", "b-wait"], approved: ["Approved and paid out", "b-ok"], rejected: ["Rejected by admin", "b-bad"], declined: ["Guarantor declined", "b-bad"] };
 function Steps({ l }) {
   const n = { pending: 1, review: 2, approved: 4, rejected: 3, declined: 1 }[l.status];
-  return <div className="steps">{["Applied", "Guarantors accept", "Officer reviews", "Paid out"].map((t, i) => <div key={t} className={"st " + (i < n ? "on" : "")}><b />{t}</div>)}</div>;
+  return <div className="steps">{["Applied", "Guarantors accept", "Admin approves", "Paid out"].map((t, i) => <div key={t} className={"st " + (i < n ? "on" : "")}><b />{t}</div>)}</div>;
 }
 
 function LoanCard({ l, who }) {

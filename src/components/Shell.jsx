@@ -10,6 +10,8 @@ import PostsAdmin from "./PostAdmin.jsx";
 import Queue from "./Queues.jsx";
 import AllLoans from "./AllLoans.jsx";
 import Users from "./Users.jsx";
+import RecordContribution from "./RecordContribution.jsx";
+import ImportStatement from "./ImportStatement.jsx";
 import { api, USE_MOCK } from "../api/index.js";
 import { useAuthStore } from "../store/authStore.js";
 
@@ -63,11 +65,11 @@ function Shell() {
   const staffNav = [
     ...(can.loans(user.role) ? [["queue", "Approvals", "check", queue], ["all", "All loans", "all"]] : []),
     ...(can.posts(user.role) ? [["posts", "Posts", "edit"]] : []),
-    ...(can.members(user.role) ? [["users", "Members", "users", pend]] : []),
+    ...(can.members(user.role) ? [["record", "Record payment", "coin"], ["import", "Import statement", "list"], ["users", "Members", "users", pend]] : []),
   ];
   const nav = [...memberNav, ...staffNav];
   const cur = nav.some((n) => n[0] === tab) ? tab : nav[0][0];
-  const View = { home: Home, contribs: Contribs, pay: Pay, loans: Loans, req: Requests, news: NewsPage, dash: DashPage, posts: PostsAdmin, queue: Queue, all: AllLoans, users: Users }[cur];
+  const View = { home: Home, contribs: Contribs, pay: Pay, loans: Loans, req: Requests, news: NewsPage, dash: DashPage, posts: PostsAdmin, queue: Queue, all: AllLoans, users: Users, record: RecordContribution, import: ImportStatement }[cur];
 
   return (
     <div className="app">

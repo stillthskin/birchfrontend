@@ -221,6 +221,32 @@ export function createMock(getToken) {
       if (patch.status) t.status = patch.status;
       commit();
     },
+    // Statement import, e-statements and verification need the real backend (PDF, QR, bank files).
+    async previewStatement() { fail("Statement import needs the real backend (set VITE_USE_MOCK=false)."); },
+    async importStatement() { fail("Statement import needs the real backend (set VITE_USE_MOCK=false)."); },
+    async downloadStatement() { fail("E-statements need the real backend (set VITE_USE_MOCK=false)."); },
+    async emailStatement() { fail("E-statements need the real backend (set VITE_USE_MOCK=false)."); },
+    async verifyStatement() { fail("Verification needs the real backend.", 404); },
+    async recentContributions() {
+      if (!can.members(me().role)) fail("You do not have permission to see this.", 403);
+      return [...db.contributions].reverse().slice(0, 50).map((c) => ({ ...c, name: find(c.userId)?.name || "Former member", recordedBy: c.recordedBy ? find(c.recordedBy)?.name : null }));
+    },
+    async recordContribution({ userId, type, amount, date, period, method, ref }) {
+      await delay();
+      const u = me();
+      if (!can.members(u.role)) fail("You do not have permission to record payments.", 403);
+      const m = find(userId);
+      if (!m) fail("Choose the member who paid.");
+      if (m.id === u.id) fail("You cannot record your own payment. Ask another administrator.");
+      if (!(amount > 0)) fail("Enter an amount greater than 0.");
+      ref = (ref || "").trim().toUpperCase();
+      if (!ref) fail("Enter the payment reference (M-Pesa code or bank reference).");
+      if (db.contributions.some((c) => c.ref === ref)) fail("A payment with reference " + ref + " is already recorded.");
+      date = date || day(0); period = period || date.slice(0, 7);
+      if (type === "monthly" && db.contributions.some((c) => c.userId === m.id && c.period === period && c.type === "monthly")) fail(m.name + " has already paid the monthly contribution for " + period + ". Record it as voluntary instead.");
+      db.contributions.push({ id: "c" + Date.now(), userId: m.id, period, date, type, amount, method, ref, recordedBy: u.id });
+      commit();
+    },
     async pay({ type, amount, method }) {
       await delay(2200);
       const u = me();

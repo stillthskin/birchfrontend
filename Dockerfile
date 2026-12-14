@@ -11,7 +11,9 @@ COPY . .
 # These are baked into the site at build time (they are public, never put secrets here).
 ARG VITE_USE_MOCK=true
 ARG VITE_API_URL=/api
-ENV VITE_USE_MOCK=$VITE_USE_MOCK VITE_API_URL=$VITE_API_URL
+ARG VITE_PAYBILL=
+ARG VITE_PAYBILL_ACCOUNT=
+ENV VITE_USE_MOCK=$VITE_USE_MOCK VITE_API_URL=$VITE_API_URL VITE_PAYBILL=$VITE_PAYBILL VITE_PAYBILL_ACCOUNT=$VITE_PAYBILL_ACCOUNT
 RUN npm run build
 
 # ---- serve with nginx (runs as non-root, listens on 8080) ----

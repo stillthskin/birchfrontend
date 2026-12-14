@@ -27,11 +27,13 @@ Everyone is a member. Staff roles add extra powers on top.
 | Role | Can do |
 |------|--------|
 | member | contribute, apply for loans, guarantee others, see own data, see the finance dashboard |
-| officer (loans officer) | everything a member can, plus see all loans and approve or reject loans in review |
-| admin | everything a member can, plus approve new members and publish news, events and carousel images |
+| officer (APPROVER_1/2) | everything a member can (no extra powers yet) |
+| admin | everything a member can, plus approve or reject loans in review (approver 2), add members and publish news, events and carousel images |
 | super_admin | sees and does everything: loans, posts, members, change roles, suspend, see member finances |
 
-Conflict rule: a loan approver (officer or super admin) cannot approve a loan they applied for or
+Loan approval has two stages: approver 1 is the two guarantors (both must accept), approver 2 is an admin or super admin.
+
+Conflict rule: a loan approver (admin or super admin) cannot approve a loan they applied for or
 guarantee. The UI disables the buttons, and your server must reject it too.
 
 Visibility: the public page (news, events, image carousel) shows no finances and needs no sign-in.
@@ -56,10 +58,17 @@ Registration creates a `member` with status `pending`. Only `active` users can s
 | GET /contributions | signed in | | caller's `[contribution]` |
 | POST /payments | signed in | `{ type: "monthly"\|"voluntary", amount, method, phone }` | `{ id, status }` (start M-Pesa STK Push) |
 | GET /payments/:id | signed in | | `{ status: "pending"\|"success"\|"failed", message? }` |
-| GET /loans | any | | members: own loans and ones they guarantee. officer/admin: all loans |
+| GET /loans | any | | members: own loans and ones they guarantee. admin/super_admin: all loans |
 | POST /loans | signed in | `{ amount, months, purpose, guarantorIds: [id, id] }` | loan |
 | POST /loans/:id/guarantee | signed in | `{ accept: boolean }` | loan |
-| POST /loans/:id/decision | officer, super_admin | `{ approve: boolean }` | loan |
+| POST /loans/:id/decision | admin, super_admin | `{ approve: boolean, note? }` | loan |
+| GET /admin/contributions | admin, super_admin | | last 50 `[contribution + { userId, name, recordedBy }]` |
+| POST /admin/contributions | admin, super_admin | `{ userId, type, amount, date?, period?, method, ref }` | contribution. `ref` is unique; not for your own account |
+| POST /admin/statements/preview | admin, super_admin | multipart `file` (.csv, .xlsx, .xls) | `{ fileName, fileSha256, previousImports, columns, skippedLines, rows: [{ line, date, period, amount, ref, bankRef, narrative, userId, memberName, memberNo, matchedBy, candidates, status: new\|unmatched\|ambiguous\|duplicate, type }] }`. Saves nothing |
+| POST /admin/statements/import | admin, super_admin | `{ fileName, fileSha256, rows: [{ line, date, amount, ref, bankRef, narrative, userId, type, period }] }` | `{ imported, amount, recordedAsVoluntary, byPeriod, skipped }` |
+| GET /statements/me?from=yyyy-MM&to=yyyy-MM | signed in | | PDF e-statement with verification QR |
+| POST /statements/me/email | signed in | `{ from, to }` | emails the PDF to the caller's registered address |
+| GET /public/statements/verify/:code | public, no token | | `{ code, memberName, memberNo, from, to, monthlyTotal, voluntaryTotal, total, payments, issuedAt, sha256 }` |
 | GET /admin/users | admin, super_admin | | `[user]` (+ `savings` for super_admin only) |
 | PATCH /admin/users/:id | admin: approve pending only. super_admin: anything | `{ role?, status? }` | user |
 

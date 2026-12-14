@@ -3,6 +3,7 @@ import { useAuthStore } from "./store/authStore.js";
 import  PublicPage from "./components/PublicPage";
 import AuthScreen from "./components/AuthScreen";
 import Shell from "./components/Shell.jsx";
+import VerifyStatement from "./components/VerifyStatement.jsx";
 import { fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "./lib.js";
 
 const ICON = {
@@ -24,9 +25,12 @@ export default function App() {
   const booting = useAuthStore((s) => s.booting);
   const restore = useAuthStore((s) => s.restore);
   const [screen, setScreen] = useState("public"); // public | login | register
+  // QR code on an e-statement opens /?verify=<statement no>: shown to anyone, signed in or not.
+  const [verify, setVerify] = useState(() => new URLSearchParams(window.location.search).get("verify"));
   useEffect(() => { restore(); }, [restore]);
   // Signing out (button or expired session) goes back to the public page.
   useEffect(() => { if (!user) setScreen((s) => (s === "register" ? s : "public")); }, [user]);
+  if (verify) return <VerifyStatement code={verify} onClose={() => { window.history.replaceState(null, "", window.location.pathname); setVerify(null); }} />;
   if (booting) return <div className="boot muted">Loading…</div>;
   if (!user)
     return screen === "public"

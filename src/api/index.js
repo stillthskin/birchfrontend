@@ -61,8 +61,28 @@ async function req(path, { method = "GET", body, public: isPublic = false } = {}
   return wrapped ? data.data : data;
 }
 
+// For file downloads: same auth and error handling as req(), but returns the raw response.
+async function reqFile(path) {
+  const t = getToken();
+  let res;
+  try { res = await fetch(BASE + path, { headers: t ? { Authorization: "Bearer " + t } : {} }); }
+  catch { throw new Error("Can't reach the server. Check your internet connection and try again."); }
+  if (!res.ok) {
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (res.status === 401 && t) auth.onUnauthorized();
+    const e = new Error(friendlyError(res.status, data?.message, path));
+    e.status = res.status;
+    throw e;
+  }
+  const name = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "statement.pdf";
+  return { blob: await res.blob(), name };
+}
+
 // Backend roles -> the roles the UI uses (see ROLE in lib.js).
 const ROLE_FROM_API = { SUPER_ADMIN: "super_admin", ADMIN: "admin", APPROVER_1: "officer", APPROVER_2: "officer", USER: "member" };
+const ROLE_TO_API = { super_admin: "SUPER_ADMIN", admin: "ADMIN", officer: "APPROVER_1", member: "USER" };
+const STATUS_FROM_API = { ACTIVE: "active", DISABLED: "suspended", LOCKED: "suspended" };
 const toRole = (roles) => ROLE_FROM_API[[].concat(roles || [])[0]] || "member";
 
 // The backend has no /auth/me, so the signed-in user is read from the JWT payload.
@@ -105,8 +125,22 @@ const real = {
   applyLoan: (b) => req("/loans", { method: "POST", body: b }),
   respondGuarantee: (id, accept) => req(`/loans/${id}/guarantee`, { method: "POST", body: { accept } }),
   decideLoan: (id, approve) => req(`/loans/${id}/decision`, { method: "POST", body: { approve } }),
-  users: () => req("/admin/users"),
-  updateUser: (id, patch) => req(`/admin/users/${id}`, { method: "PATCH", body: patch }),
+  // The backend uses its own role and status names; translate both ways.
+  // ADMIN / SUPER_ADMIN: payments recorded by hand (paybill to Bank of Africa, cash, bank).
+  recentContributions: () => req("/admin/contributions"),
+  recordContribution: (b) => req("/admin/contributions", { method: "POST", body: b }),
+  // Bank statement import (admin): preview reads and matches, import saves the confirmed lines.
+  previewStatement: (file) => { const fd = new FormData(); fd.append("file", file); return req("/admin/statements/preview", { method: "POST", body: fd }); },
+  importStatement: (b) => req("/admin/statements/import", { method: "POST", body: b }),
+  // Member e-statements (PDF with a verification QR code).
+  downloadStatement: (from, to) => reqFile(`/statements/me?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  emailStatement: (from, to) => req("/statements/me/email", { method: "POST", body: { from, to } }),
+  verifyStatement: (code) => req(`/public/statements/verify/${encodeURIComponent(code)}`, { public: true }),
+  users: async () => (await req("/admin/users")).map((u) => ({ ...u, apiRole: u.role, role: toRole(u.role), status: STATUS_FROM_API[u.status] || "suspended" })),
+  updateUser: (id, { role, status }) => req(`/admin/users/${id}`, { method: "PATCH", body: {
+    ...(role ? { role: ROLE_TO_API[role] } : {}),
+    ...(status ? { status: status === "active" ? "ACTIVE" : "DISABLED" } : {}),
+  } }),
   // Starts a payment (e.g. M-Pesa STK Push), then polls until it succeeds or fails.
   async pay(b) {
     const { id } = await req("/payments", { method: "POST", body: b });
