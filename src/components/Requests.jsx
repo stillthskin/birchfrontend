@@ -1,3 +1,4 @@
+import { api } from "../api/index.js";
 import { fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "../lib.js";
 
 

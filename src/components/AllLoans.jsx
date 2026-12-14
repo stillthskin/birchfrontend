@@ -1,3 +1,4 @@
+import LoanCard from "./LoanCard.jsx";
 function AllLoans({ d }) {
   return (
     <>

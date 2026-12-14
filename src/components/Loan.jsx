@@ -1,3 +1,5 @@
+import LoanCard from "./LoanCard.jsx";
+import { api } from "../api/index.js";
 import {useState} from "react";
 import { fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "../lib.js";
 
