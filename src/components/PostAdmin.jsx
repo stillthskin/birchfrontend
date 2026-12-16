@@ -1,13 +1,32 @@
 import { api } from "../api/index.js";
 import { useState } from "react";
+import { DocumentsAdmin } from "./Documents.jsx";
+import { usePaged, SearchBox, Pager, emptyText } from "./Paged.jsx";
 import { fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "../lib.js";
 
 
-function PostsAdmin({ d, run, say }) {
+function PostsAdmin(props) {
+  const [view, setView] = useState("posts");
+  return (
+    <>
+      <div className="hd">
+        <div><h1>Posts and documents</h1><div className="muted">{view === "posts" ? "What you publish here shows on the public page." : "Files here are only for signed-in members."}</div></div>
+        <div className="seg" role="group" aria-label="Show">
+          <button aria-pressed={view === "posts"} onClick={() => setView("posts")}>Posts</button>
+          <button aria-pressed={view === "docs"} onClick={() => setView("docs")}>Documents ({props.d.docs.length})</button>
+        </div>
+      </div>
+      {view === "posts" ? <Posts {...props} /> : <DocumentsAdmin {...props} />}
+    </>
+  );
+}
+
+function Posts({ d, run, say }) {
   const blank = { title: "", body: "", category: "News", eventDate: "", featured: false, image: null };
   const [f, setF] = useState(blank);
   const [prev, setPrev] = useState(null);
   const [k, setK] = useState(0);
+  const pg = usePaged(d.posts, (x) => [x.title, x.body, x.category, x.author]);
   const set = (key) => (e) => setF({ ...f, [key]: e.target.value });
   const pick = (e) => {
     const file = e.target.files[0];
@@ -24,7 +43,6 @@ function PostsAdmin({ d, run, say }) {
   };
   return (
     <>
-      <div className="hd"><div><h1>Posts and news</h1><div className="muted">What you publish here shows on the public page.</div></div></div>
       <div className="two">
         <div className="card">
           <h3>New post</h3>
@@ -41,7 +59,8 @@ function PostsAdmin({ d, run, say }) {
         </div>
         <div>
           <h3 style={{ marginBottom: 12 }}>Published ({d.posts.length})</h3>
-          {d.posts.length ? d.posts.map((p) => (
+          <SearchBox p={pg} label="Search posts" placeholder="Search by title, text, type or author…" />
+          {pg.items.length ? pg.items.map((p) => (
             <div className="card loan" key={p.id}>
               <div className="row" style={{ justifyContent: "space-between", alignItems: "start" }}>
                 <div><b>{p.title}</b><div className="muted">{p.category} · {fd(p.createdAt)} · {p.author}{p.imageUrl ? "" : " · no image"}</div></div>
@@ -52,7 +71,8 @@ function PostsAdmin({ d, run, say }) {
                 <button className="btn bad" onClick={() => window.confirm("Delete this post?") && run(() => api.deletePost(p.id), "Post deleted")}>Delete</button>
               </div>
             </div>
-          )) : <div className="card empty">No posts yet.</div>}
+          )) : <div className="card empty">{emptyText(pg, "No posts yet.")}</div>}
+          <Pager p={pg} />
         </div>
       </div>
     </>

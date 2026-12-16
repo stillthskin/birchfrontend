@@ -62,7 +62,7 @@ async function req(path, { method = "GET", body, public: isPublic = false } = {}
 }
 
 // For file downloads: same auth and error handling as req(), but returns the raw response.
-async function reqFile(path) {
+async function reqFile(path, fallbackName = "statement.pdf") {
   const t = getToken();
   let res;
   try { res = await fetch(BASE + path, { headers: t ? { Authorization: "Bearer " + t } : {} }); }
@@ -75,7 +75,7 @@ async function reqFile(path) {
     e.status = res.status;
     throw e;
   }
-  const name = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "statement.pdf";
+  const name = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") || "")?.[1] || fallbackName;
   return { blob: await res.blob(), name };
 }
 
@@ -109,6 +109,13 @@ const real = {
   },
   // ADMIN / SUPER_ADMIN: { firstname, lastname, email, phoneNumber, role }. The server emails a temporary password.
   addUser: (f) => req("/users", { method: "POST", body: f }),
+  // The signed-in user updates their own contact details. Changing the email (the sign-in name) needs the
+  // current password; the server may return a fresh accessToken because the token's subject is the email.
+  async updateProfile({ email, phone, currentPassword }) {
+    const r = await req("/users/me", { method: "PATCH", body: { email: email.trim(), phoneNumber: phone.trim(), ...(currentPassword ? { currentPassword } : {}) } });
+    const fromToken = r?.accessToken ? userFromToken(r.accessToken) : null;
+    return { token: r?.accessToken || null, user: { ...(fromToken || {}), email: r?.email || email.trim(), phone: r?.phoneNumber || r?.phone || phone.trim() } };
+  },
   posts: () => req("/public/posts", { public: true }), // public, no token needed
   createPost: ({ image, ...f }) => { // multipart: title, body, category, eventDate, featured, image (file)
     const fd = new FormData();
@@ -118,6 +125,16 @@ const real = {
   },
   updatePost: (id, patch) => req(`/posts/${id}`, { method: "PATCH", body: patch }),
   deletePost: (id) => req(`/posts/${id}`, { method: "DELETE" }),
+  // Members-only documents (constitution, minutes, forms...). Never under /public.
+  documents: () => req("/documents"), // [{ id, title, description, fileName, size, contentType, createdAt, author }]
+  uploadDocument: ({ file, ...f }) => { // multipart: title, description, file
+    const fd = new FormData();
+    Object.entries(f).forEach(([k, v]) => v != null && fd.append(k, v));
+    fd.append("file", file);
+    return req("/documents", { method: "POST", body: fd });
+  },
+  deleteDocument: (id) => req(`/documents/${id}`, { method: "DELETE" }),
+  downloadDocument: (doc) => reqFile(`/documents/${doc.id}/file`, doc.fileName || "document"),
   stats: () => req("/stats"), // finance totals, signed-in users only
   members: () => req("/members"), // [{ id, name, savings, guaranteed }]
   contributions: () => req("/contributions"),

@@ -28,3 +28,12 @@ export const lastPeriods = (n = 6) => {
   });
 };
 export const currentPeriod = () => lastPeriods(1)[0].key;
+export const PHONE_RE = /^(\+?254|0)[17]\d{8}$/; // Kenyan mobile: 07…, 01…, +2547… (spaces removed first)
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const fileSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
+// Hands a downloaded file to the browser.
+export const saveBlob = (blob, name) => {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};

@@ -9,17 +9,25 @@ export const useAuthStore = create(
       token: null,
       user: null,
       booting: true, // true until restore() has checked a saved session
+      confirmContact: false, // true right after sign-in: ask the user to check their email and phone (not persisted)
 
       // { email, password } -> user. Throws with the server's message on failure.
       async login(credentials) {
         const { token, user } = await api.login(credentials);
-        set({ token, user });
+        set({ token, user, confirmContact: true });
         return user;
       },
 
       logout() {
-        set({ token: null, user: null });
+        set({ token: null, user: null, confirmContact: false });
       },
+
+      // { email, phone, currentPassword? } -> updates the signed-in user (and token, if the server sends a new one).
+      async updateProfile(f) {
+        const { token, user } = await api.updateProfile(f);
+        set({ ...(token ? { token } : {}), user: { ...get().user, ...user }, confirmContact: false });
+      },
+      dismissContact() { set({ confirmContact: false }); },
 
       // Run once on start: drop a saved token that has expired or the server rejects.
       async restore() {

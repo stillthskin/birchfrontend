@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, USE_MOCK } from "../api/index.js";
+import { api } from "../api/index.js";
 import { useAuthStore } from "../store/authStore.js";
 
 
@@ -52,7 +52,6 @@ function AuthScreen({ initialMode, onBack }) {
           {mode === "login" ? "New here? " : "Already a member? "}
           <button className="link" onClick={() => switchTo(mode === "login" ? "register" : "login")}>{mode === "login" ? "Create an account" : "Sign in"}</button>
         </p>
-        {USE_MOCK && <p className="muted hint">Demo mode (no backend). Password for all: <b>password</b>. Try jane@birch.test (member), mary@birch.test (loans officer), admin@birch.test (administrator: news and new members) or super@birch.test (super admin).</p>}
       </div>
     </div>
   );

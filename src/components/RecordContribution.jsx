@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/index.js";
 import { fmt, fd, currentPeriod } from "../lib.js";
+import { usePaged, SearchBox, Pager, emptyText } from "./Paged.jsx";
 
 const METHODS = ["M-Pesa Paybill", "Bank deposit", "Bank transfer", "Cash", "Cheque"];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -15,6 +16,7 @@ function RecordContribution({ user, d, run, say }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === "date" && e.target.value ? { period: e.target.value.slice(0, 7) } : {}) });
   const load = () => api.recentContributions().then(setRecent).catch((e) => { setRecent([]); say(e.message); });
   useEffect(() => { load(); }, []);
+  const p = usePaged(recent || [], (c) => [c.name, c.ref, c.method, c.type, c.period, c.date, String(c.amount), c.recordedBy]);
 
   const members = d.users.filter((u) => u.status === "active" && u.id !== user.id).sort((a, b) => a.name.localeCompare(b.name));
   const who = members.find((m) => String(m.id) === String(f.userId));
@@ -56,10 +58,11 @@ function RecordContribution({ user, d, run, say }) {
         </div>
         <div>
           <h3 style={{ marginBottom: 12 }}>Recently recorded</h3>
-          {recent === null ? <div className="muted">Loading…</div> : recent.length ? (
+          {recent?.length > 0 && <SearchBox p={p} label="Search payments" placeholder="Search by member, reference, month or amount…" />}
+          {recent === null ? <div className="muted">Loading…</div> : p.items.length ? (
             <div className="card"><div className="scroll"><table>
               <thead><tr><th>Date</th><th>Member</th><th>Type</th><th>Ref</th><th className="n">Amount</th></tr></thead>
-              <tbody>{recent.map((c) => (
+              <tbody>{p.items.map((c) => (
                 <tr key={c.id} title={c.recordedBy ? "Recorded by " + c.recordedBy : undefined}>
                   <td>{fd(c.date)}</td><td>{c.name}</td>
                   <td><span className={"badge " + (c.type === "monthly" ? "b-ok" : "b-wait")}>{c.type === "monthly" ? "Monthly " + c.period : "Voluntary"}</span></td>
@@ -67,7 +70,8 @@ function RecordContribution({ user, d, run, say }) {
                 </tr>
               ))}</tbody>
             </table></div></div>
-          ) : <div className="card empty">Nothing recorded yet.</div>}
+          ) : <div className="card empty">{emptyText(p, "Nothing recorded yet.")}</div>}
+          <Pager p={p} />
         </div>
       </div>
     </>

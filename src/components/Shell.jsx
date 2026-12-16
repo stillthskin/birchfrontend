@@ -12,6 +12,8 @@ import AllLoans from "./AllLoans.jsx";
 import Users from "./Users.jsx";
 import RecordContribution from "./RecordContribution.jsx";
 import ImportStatement from "./ImportStatement.jsx";
+import Documents from "./Documents.jsx";
+import Account, { ContactPrompt } from "./Account.jsx";
 import { api, USE_MOCK } from "../api/index.js";
 import { useAuthStore } from "../store/authStore.js";
 
@@ -32,12 +34,24 @@ const ICON = {
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   news: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h6M8 13h6",
   edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  doc: "M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h6",
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
 };
 
 function Shell() {
   const user = useAuthStore((s) => s.user);
   const onLogout = useAuthStore((s) => s.logout);
+  const confirmContact = useAuthStore((s) => s.confirmContact);
   const [tab, setTab] = useState("home");
+  const [menu, setMenu] = useState(false); // mobile drawer
+  const go = (id) => { setTab(id); setMenu(false); window.scrollTo(0, 0); };
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("keydown", esc);
+    document.body.style.overflow = "hidden"; // keep the page behind the drawer still
+    return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+  }, [menu]);
   const [d, setD] = useState(null);
   const [toast, setT] = useState(null);
   const [modal, setModal] = useState(null);
@@ -46,10 +60,10 @@ function Shell() {
   const refresh = useCallback(async () => {
     // An endpoint the backend does not have yet must not blank the whole app: fall back to an empty list.
     const safe = (p) => Promise.resolve(p).catch(() => []);
-    const [members, contribs, loans, users, posts] = await Promise.all([
-      safe(api.members()), safe(api.contributions()), safe(api.loans()), can.members(user.role) ? safe(api.users()) : [], safe(api.posts()),
+    const [members, contribs, loans, users, posts, docs] = await Promise.all([
+      safe(api.members()), safe(api.contributions()), safe(api.loans()), can.members(user.role) ? safe(api.users()) : [], safe(api.posts()), safe(api.documents()),
     ]);
-    setD({ members, contribs, loans, users, posts });
+    setD({ members, contribs, loans, users, posts, docs });
   }, [user.id]);
   useEffect(() => { refresh().catch((e) => say(e.message)); }, [refresh]);
 
@@ -61,7 +75,7 @@ function Shell() {
   const reqs = d ? d.loans.filter((l) => l.status === "pending" && l.guarantors.some((g) => g.userId === user.id && g.status === "waiting")).length : 0;
   const queue = d ? d.loans.filter((l) => l.status === "review").length : 0;
   const pend = d ? d.users.filter((u) => u.status === "pending").length : 0;
-  const memberNav = [["home", "Overview", "home"], ["contribs", "Contributions", "list"], ["pay", "Contribute", "plus"], ["loans", "Loans", "coin"], ["req", "Guarantee", "users", reqs], ["news", "News", "news"], ["dash", "Finances", "chart"]];
+  const memberNav = [["home", "Overview", "home"], ["contribs", "Contributions", "list"], ["pay", "Contribute", "plus"], ["loans", "Loans", "coin"], ["req", "Guarantee", "users", reqs], ["news", "News", "news"], ["docs", "Documents", "doc"], ["dash", "Finances", "chart"], ["account", "My account", "person"]];
   const staffNav = [
     ...(can.loans(user.role) ? [["queue", "Approvals", "check", queue], ["all", "All loans", "all"]] : []),
     ...(can.posts(user.role) ? [["posts", "Posts", "edit"]] : []),
@@ -69,16 +83,26 @@ function Shell() {
   ];
   const nav = [...memberNav, ...staffNav];
   const cur = nav.some((n) => n[0] === tab) ? tab : nav[0][0];
-  const View = { home: Home, contribs: Contribs, pay: Pay, loans: Loans, req: Requests, news: NewsPage, dash: DashPage, posts: PostsAdmin, queue: Queue, all: AllLoans, users: Users, record: RecordContribution, import: ImportStatement }[cur];
+  const View = { home: Home, contribs: Contribs, pay: Pay, loans: Loans, req: Requests, news: NewsPage, dash: DashPage, posts: PostsAdmin, queue: Queue, all: AllLoans, users: Users, record: RecordContribution, import: ImportStatement, docs: Documents, account: Account }[cur];
 
   return (
     <div className="app">
-      <nav className="side" aria-label="Main">
+      <header className="mobbar">
+        <button className="burger" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu} aria-controls="side-menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          {reqs + queue + pend > 0 && <span className="pip" aria-hidden="true" />}
+        </button>
+        <div className="brand">Birch</div>
+        <span className="muted mobcur">{nav.find((n) => n[0] === cur)?.[1]}</span>
+      </header>
+      {menu && <div className="scrim" onClick={() => setMenu(false)} aria-hidden="true" />}
+      <nav className="side" id="side-menu" aria-label="Main" data-open={menu}>
+        <button className="close" onClick={() => setMenu(false)} aria-label="Close menu">×</button>
         <div className="brand">Birch</div>
         {nav.map(([id, label, ic, count], i) => (
           <Fragment key={id}>
             {i === memberNav.length && staffNav.length ? <div className="sep">Staff</div> : null}
-            <button className="nb" aria-current={cur === id ? "page" : undefined} onClick={() => setTab(id)}>
+            <button className="nb" aria-current={cur === id ? "page" : undefined} onClick={() => go(id)}>
               <Ic n={ic} />{label}{count ? <span className="pill">{count}</span> : null}
             </button>
           </Fragment>
@@ -89,9 +113,9 @@ function Shell() {
         </div>
       </nav>
       <main>
-        <div className="mobwho"><div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}><span><b>{user.name}</b> <span className="muted">· {ROLE[user.role]}</span></span><button className="link" onClick={onLogout}>Sign out</button></div></div>
-        {d ? <View user={user} d={d} go={setTab} run={run} say={say} setModal={setModal} /> : <div className="muted">Loading…</div>}
+        {d ? <View user={user} d={d} go={go} run={run} say={say} setModal={setModal} /> : <div className="muted">Loading…</div>}
       </main>
+      {confirmContact && !modal && <ContactPrompt />}
       {modal && <div className="modal" role="dialog" aria-modal="true"><div><div className="spin" /><h3>{modal.title}</h3><p className="muted">{modal.text}</p></div></div>}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>

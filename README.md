@@ -54,6 +54,11 @@ Registration creates a `member` with status `pending`. Only `active` users can s
 | POST /auth/register | public | `{ name, email, phone, salary, password }` | `{ message }` |
 | POST /auth/login | public | `{ email, password }` | `{ token, user }` |
 | GET /auth/me | any | | `user` |
+| PATCH /users/me | signed in | `{ email, phoneNumber, currentPassword? }` (`currentPassword` required when the email changes; email must be unique) | `{ email, phoneNumber, accessToken? }`. Send a new `accessToken` when the email changes, since it is the token subject |
+| GET /documents | signed in | | `[document]` newest first. Never public |
+| POST /documents | admin, super_admin | multipart: `title, description?, file` | document |
+| GET /documents/:id/file | signed in | | the file, with `Content-Disposition: attachment; filename="..."` |
+| DELETE /documents/:id | admin, super_admin | | 204 |
 | GET /members | signed in | | `[{ id, name, savings, guaranteed }]` all active users except the caller (guarantor list, officers and admins included) |
 | GET /contributions | signed in | | caller's `[contribution]` |
 | POST /payments | signed in | `{ type: "monthly"\|"voluntary", amount, method, phone }` | `{ id, status }` (start M-Pesa STK Push) |
@@ -76,6 +81,7 @@ Shapes:
 - `user`: `{ id, name, email, phone, salary, role: "member"|"officer"|"admin"|"super_admin", status: "pending"|"active"|"suspended" }`
 - `contribution`: `{ id, period: "2026-11", date: "2026-11-05", type: "monthly"|"voluntary", amount, method, ref }`
 - `post`: `{ id, title, body, category: "News"|"Event"|"Notice", eventDate?, imageUrl?, featured, createdAt, author }`
+- `document`: `{ id, title, description, fileName, size, contentType, createdAt, author }`
 - `loan`: `{ id, applicantId, applicantName, applicantSalary, applicantSavings, amount, months, purpose, createdAt, status: "pending"|"review"|"approved"|"rejected"|"declined", guarantors: [{ userId, name, status: "waiting"|"accepted"|"declined" }] }`
 
 Loan status flow: `pending` (waiting for guarantors) -> `review` (both accepted) -> `approved` or `rejected`.

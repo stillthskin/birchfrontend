@@ -3,7 +3,7 @@
 // Demo logins (password "password"): jane@birch.test (member), mary@birch.test (loans officer),
 // admin@birch.test (admin: news + new members), super@birch.test (super admin: everything).
 // Officers and admins are members too: they contribute, borrow and guarantee like anyone else.
-import { lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, can } from "../lib.js";
+import { lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, can, PHONE_RE, EMAIL_RE } from "../lib.js";
 
 const KEY = "birch_mock_db_v3";
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -21,6 +21,12 @@ const toDataUrl = (file) => new Promise((res, rej) => {
     img.onerror = () => rej(new Error("That file is not a readable image."));
     img.src = r.result;
   };
+  r.onerror = () => rej(new Error("Could not read the file."));
+  r.readAsDataURL(file);
+});
+const readFile = (file) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(r.result);
   r.onerror = () => rej(new Error("Could not read the file."));
   r.readAsDataURL(file);
 });
@@ -63,7 +69,7 @@ function seed() {
   });
   const loans = [{ id: "l1", applicantId: "u1", amount: 60000, months: 12, purpose: "School fees", status: "approved", createdAt: P[2] + "-12", guarantors: [{ userId: "u2", status: "accepted" }, { userId: "u3", status: "accepted" }] }];
   const posts = samplePosts();
-  return { users, contributions, loans, posts };
+  return { users, contributions, loans, posts, documents: [] };
 }
 
 function load() {
@@ -73,6 +79,7 @@ function load() {
 
 export function createMock(getToken) {
   const db = load();
+  db.documents ||= []; // older saved mock data has no documents
   const commit = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
   const fail = (m, s = 400) => { const e = new Error(m); e.status = s; throw e; };
   const pub = ({ password, ...u }) => u;
@@ -104,6 +111,21 @@ export function createMock(getToken) {
       return { message: "Account created. An administrator will approve it, then you can sign in." };
     },
     async me() { await delay(100); return pub(me()); },
+    async updateProfile({ email, phone, currentPassword }) {
+      await delay();
+      const u = me();
+      email = (email || "").trim().toLowerCase();
+      phone = (phone || "").replace(/\s+/g, "");
+      if (!EMAIL_RE.test(email)) fail("Enter a valid email address.");
+      if (!PHONE_RE.test(phone)) fail("Enter a valid Kenyan mobile number, for example 0712345678.");
+      if (email !== u.email) {
+        if (currentPassword !== u.password) fail("Your current password is not correct.", 400);
+        if (db.users.some((x) => x.id !== u.id && x.email === email)) fail("An account with this email already exists.", 409);
+      }
+      u.email = email; u.phone = phone;
+      commit();
+      return { token: null, user: { email, phone } };
+    },
     async members() {
       const u = me();
       return db.users.filter((x) => x.status === "active" && x.id !== u.id).map((x) => ({ id: x.id, name: x.name, savings: savings(x.id), guaranteed: guaranteed(x.id) }));
@@ -176,6 +198,36 @@ export function createMock(getToken) {
       if (!can.posts(me().role)) fail("You do not have permission to delete posts.", 403);
       db.posts = db.posts.filter((x) => x.id !== id);
       commit();
+    },
+    // Signed-in members only: documents admins share with the group.
+    async documents() {
+      me();
+      await delay(150);
+      return db.documents.map(({ data, ...d }) => d).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async uploadDocument({ title, description, file }) {
+      await delay();
+      const u = me();
+      if (!can.posts(u.role)) fail("You do not have permission to upload documents.", 403);
+      if (!title?.trim()) fail("Add a title for the document.");
+      if (!file) fail("Choose a file to upload.");
+      // The demo keeps files in localStorage, which holds only a few MB in total.
+      if (file.size > 2 * 1024 * 1024) fail("In demo mode documents are limited to 2 MB.", 413);
+      const data = await readFile(file);
+      db.documents.unshift({ id: "d" + Date.now(), title: title.trim(), description: (description || "").trim(), fileName: file.name, size: file.size, contentType: file.type || "application/octet-stream", createdAt: new Date().toISOString(), author: u.name, data });
+      try { localStorage.setItem(KEY, JSON.stringify(db)); }
+      catch { db.documents.shift(); fail("Demo storage is full. Delete a document and try again.", 413); }
+    },
+    async deleteDocument(id) {
+      if (!can.posts(me().role)) fail("You do not have permission to delete documents.", 403);
+      db.documents = db.documents.filter((x) => x.id !== id);
+      commit();
+    },
+    async downloadDocument({ id }) {
+      me();
+      const d = db.documents.find((x) => x.id === id);
+      if (!d) fail("We couldn't find that document. It may have been removed.", 404);
+      return { blob: await (await fetch(d.data)).blob(), name: d.fileName };
     },
     // Signed-in users only: finance totals, no personal data.
     async stats() {

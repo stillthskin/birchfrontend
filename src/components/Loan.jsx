@@ -1,4 +1,5 @@
 import LoanCard from "./LoanCard.jsx";
+import GuarantorPicker from "./GuarantorPicker.jsx";
 import { api } from "../api/index.js";
 import {useState} from "react";
 import { fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "../lib.js";
@@ -29,17 +30,7 @@ function Loans({ user, d, run, say }) {
             <label>Repay over<select value={m} onChange={(e) => setM(e.target.value)}>{[6, 12, 18, 24].map((x) => <option key={x} value={x}>{x} months</option>)}</select></label>
             <label>What is it for?<input value={p} onChange={(e) => setP(e.target.value)} placeholder="School fees, stock, rent deposit" required /></label>
             {+a ? <div className="muted">You repay <b>{fmt((a * (1 + INTEREST_PER_MONTH * m)) / m)}</b> a month, {fmt(a * (1 + INTEREST_PER_MONTH * m))} in total (1% a month, flat).</div> : null}
-            <div style={{ display: "grid", gap: 8 }}>
-              <b style={{ fontSize: 14 }}>Choose 2 guarantors ({g.length}/2)</b>
-              {!d.members.length && <div className="muted">No members are available to guarantee you yet.</div>}
-              {d.members.map((o) => (
-                <label className="g" key={o.id} data-on={g.includes(o.id)}>
-                  <span className="av">{initials(o.name)}</span>
-                  <div>{o.name}<div className="muted">Can guarantee {fmt(Math.max(0, o.savings - o.guaranteed))}</div></div>
-                  <input type="checkbox" checked={g.includes(o.id)} onChange={() => toggle(o.id)} />
-                </label>
-              ))}
-            </div>
+            <GuarantorPicker members={d.members} selected={g} onToggle={toggle} />
             <button className="btn" disabled={limit <= 0 || d.members.length < 2}>Send application</button>
           </form>
         </div>

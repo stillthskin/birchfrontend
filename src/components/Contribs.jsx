@@ -1,4 +1,5 @@
 import {useState} from "react";
+import { usePaged, SearchBox, Pager, emptyText } from "./Paged.jsx";
 import { api } from "../api/index.js";
 import { memberNo, fmt, fd, ROLE, can, initials, repayment, sumBy, lastPeriods, currentPeriod, MONTHLY_RATE, LOAN_MULTIPLE, INTEREST_PER_MONTH } from "../lib.js";
 
@@ -58,6 +59,7 @@ function Contribs({ user, d, say }) {
   const [f, setF] = useState("all");
   const list = [...mine].sort((a, b) => b.date.localeCompare(a.date)).filter((c) => f === "all" || c.type === f);
   const sum = (t) => sumBy(mine, (c) => c.type === t);
+  const p = usePaged(list, (c) => [c.ref, c.method, c.type, c.period, c.date, String(c.amount)], 12);
   return (
     <>
       <div className="hd"><div><h1>My contributions</h1><div className="muted">Every payment you have made, with the breakdown. {user.memberNo ? <>Your member number is <b>{memberNo(user.memberNo)}</b>.</> : null}</div></div></div>
@@ -81,14 +83,16 @@ function Contribs({ user, d, say }) {
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>All payments</h3>
           <div className="seg" role="group" aria-label="Filter">
-            {[["all", "All"], ["monthly", "Monthly"], ["voluntary", "Voluntary"]].map(([id, l]) => <button key={id} aria-pressed={f === id} onClick={() => setF(id)}>{l}</button>)}
+            {[["all", "All"], ["monthly", "Monthly"], ["voluntary", "Voluntary"]].map(([id, l]) => <button key={id} aria-pressed={f === id} onClick={() => { setF(id); p.setPage(1); }}>{l}</button>)}
           </div>
         </div>
+        {mine.length > 0 && <SearchBox p={p} label="Search payments" placeholder="Search by reference, method, month or amount…" />}
         <div className="scroll"><table>
           <thead><tr><th>Date</th><th>Type</th><th>Method</th><th>Reference</th><th className="n">Amount</th></tr></thead>
-          <tbody>{list.map((c) => <tr key={c.id}><td>{fd(c.date)}</td><td><span className={"badge " + (c.type === "monthly" ? "b-ok" : "b-wait")}>{c.type === "monthly" ? "Monthly" : "Voluntary"}</span></td><td>{c.method}</td><td>{c.ref}</td><td className="n">{fmt(c.amount)}</td></tr>)}</tbody>
+          <tbody>{p.items.map((c) => <tr key={c.id}><td>{fd(c.date)}</td><td><span className={"badge " + (c.type === "monthly" ? "b-ok" : "b-wait")}>{c.type === "monthly" ? "Monthly" : "Voluntary"}</span></td><td>{c.method}</td><td>{c.ref}</td><td className="n">{fmt(c.amount)}</td></tr>)}</tbody>
         </table></div>
-        {list.length ? null : <div className="empty">No payments of this type yet.</div>}
+        {p.items.length ? null : <div className="empty">{emptyText(p, "No payments of this type yet.")}</div>}
+        <Pager p={p} />
       </div>
     </>
   );
